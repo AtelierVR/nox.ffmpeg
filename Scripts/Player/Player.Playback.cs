@@ -49,7 +49,7 @@ namespace Nox.FFmpeg {
 		private bool _seeking;
 		/// <summary>Unscaled time the current seek was requested at (safety timeout).</summary>
 		private float _seekStartedAt;
-		/// <summary>A seek that never completes (dead stream…) must not freeze the timeline.</summary>
+		/// <summary>A seek that never completes (dead stream...) must not freeze the timeline.</summary>
 		private const float SeekTimeout = 5f;
 
 		/// <summary>
@@ -141,7 +141,7 @@ namespace Nox.FFmpeg {
 			InternalState.OnStreamChanged.AddListener(OnStreamChanged);
 
 			var streams = new List<IStream>();
-			foreach (var f in flux) 
+			foreach (var f in flux)
 				streams.Add(new MediaStream(f.Type, f.Url, f.Headers));
 
 			var audio = new AudioHandler(InternalState);
@@ -159,7 +159,7 @@ namespace Nox.FFmpeg {
 				subtitle
 			};
 
-			foreach (var handler in InternalState.Handlers) 
+			foreach (var handler in InternalState.Handlers)
 				handler.Start();
 
 			InternalState.StartReadThread();
@@ -317,7 +317,7 @@ namespace Nox.FFmpeg {
 		}
 
 		/// <summary>
-		/// A stream has been opened or replaced (Play, track selection…): notify the
+		/// A stream has been opened or replaced (Play, track selection...): notify the
 		/// listeners so they can refresh what depends on the stream.
 		/// </summary>
 		private void OnStreamChanged()

@@ -177,7 +177,7 @@ namespace Nox.FFmpeg.Helpers {
 			if (libAPI != null)
 				VerifyBackend(libAPI);
 
-			// Register network protocols (http, https, tls, …). Without this,
+			// Register network protocols (http, https, tls, ...). Without this,
 			// avformat_open_input on a URL fails with "Protocol not found".
 			ffmpeg.avformat_network_init();
 

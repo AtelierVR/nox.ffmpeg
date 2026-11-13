@@ -4,7 +4,7 @@ using UnityEngine.Events;
 
 namespace Nox.FFmpeg {
 	/// IVideoPlayerDetails implementation: everything the resolver exposes about the
-	/// current media (title, subtitle, thumbnail…).
+	/// current media (title, subtitle, thumbnail...).
 	public partial class Player {
 		// ── Metadata (IVideoPlayerDetails implementation) ─────────────────
 		/// <summary>The title of the current media, if known.</summary>
@@ -18,7 +18,7 @@ namespace Nox.FFmpeg {
 
 		/// <summary>
 		/// Event invoked when the metadata of the current media changes
-		/// (title, subtitle, thumbnail…).
+		/// (title, subtitle, thumbnail...).
 		/// </summary>
 		public UnityEvent<IVideoPlayer> OnMetadata { get; } = new();
 

@@ -12,7 +12,7 @@
 // Usage:
 //   var player = GetComponent<FFplayPlayer>();
 //   player.OnVideoFrame += tex => myRenderer.material.mainTexture = tex;
-//   player.Open("rtmp://…");
+//   player.Open("rtmp://...");
 
 using System;
 using System.Runtime.InteropServices;
@@ -29,7 +29,7 @@ using LogType = Nox.CCK.Utils.LogType;
 using IVideoPlayer = Nox.VideoPlayer.IVideoPlayer;
 
 namespace Nox.FFmpeg {
-	
+
 
 	// ─────────────────────────────────────────────────────────────────────────
 	// VideoState — the Model; mirrors VideoState in ffplay.c
@@ -109,28 +109,28 @@ namespace Nox.FFmpeg {
 
 		public UnityEvent OnEndReached = new();
 
-		public AudioHandler Audio   
+		public AudioHandler Audio
 			=> GetHandler<AudioHandler>();
-		public VideoHandler Video    
+		public VideoHandler Video
 			=> GetHandler<VideoHandler>();
-		public SubtitleHandler Subtitle 
+		public SubtitleHandler Subtitle
 			=> GetHandler<SubtitleHandler>();
 
 		public T GetHandler<T>() where T : IHandler
 			=> Array.Find(Handlers, h => h is T) as T;
 
 		/// Main input URL (the video / combined stream).
-		public IStream VideoUrl 
+		public IStream VideoUrl
 			=> GetStreamUrl(StreamType.Video);
 		/// Separate audio-only input URL, or null when audio lives in the main input.
-		public IStream AudioUrl 
+		public IStream AudioUrl
 			=> GetStreamUrl(StreamType.Audio);
 
 		/// <summary>
 		/// Context of the separate audio-only input, or <c>null</c> when the audio
 		/// comes from <see cref="Context"/> (the main input).
 		/// </summary>
-		public AVFormatContext* AudioContext 
+		public AVFormatContext* AudioContext
 			=> _icAudio;
 
 		private IStream GetStreamUrl(StreamType type) {
@@ -143,9 +143,9 @@ namespace Nox.FFmpeg {
 		// ─────────────────────────────────────────────────────────────────
 		// init_clock / stream_open equivalent
 		// ─────────────────────────────────────────────────────────────────
-		public PlayerState() 
+		public PlayerState()
 			=> ExternalClock = new Clock(() => ExternalClock?.Serial ?? -1); // self-referential like ffplay.c
-		
+
 		public void Update() {
 			// When not looping, pause once playback reaches the end so the
 			// clock/counter stop instead of running past the duration.
@@ -173,11 +173,11 @@ namespace Nox.FFmpeg {
 		// ─────────────────────────────────────────────────────────────────
 		public int MasterSyncType
 			=> AvSyncType switch {
-				Constants.AV_SYNC_VIDEO_MASTER => Video.StreamIndex >= 0 
-					? Constants.AV_SYNC_VIDEO_MASTER 
+				Constants.AV_SYNC_VIDEO_MASTER => Video.StreamIndex >= 0
+					? Constants.AV_SYNC_VIDEO_MASTER
 					: Constants.AV_SYNC_AUDIO_MASTER,
-				Constants.AV_SYNC_AUDIO_MASTER => Audio.StreamIndex >= 0 
-					? Constants.AV_SYNC_AUDIO_MASTER 
+				Constants.AV_SYNC_AUDIO_MASTER => Audio.StreamIndex >= 0
+					? Constants.AV_SYNC_AUDIO_MASTER
 					: Constants.AV_SYNC_EXTERNAL_CLOCK,
 				_                              => Constants.AV_SYNC_EXTERNAL_CLOCK,
 			};
@@ -195,9 +195,9 @@ namespace Nox.FFmpeg {
 
         public readonly UnityEvent<LogType, string> OnMessage = new();
 
-		private void Log(LogType type, string message) 
+		private void Log(LogType type, string message)
 			=> OnMessage.Invoke(type, message);
-		
+
         // check_external_clock_speed
         public void CheckExternalClockSpeed() {
 			if ((Video.StreamIndex >= 0 && Video.Packets.NbPackets <= Constants.EXTERNAL_CLOCK_MIN_FRAMES) ||

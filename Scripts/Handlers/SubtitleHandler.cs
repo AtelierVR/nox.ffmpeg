@@ -60,8 +60,8 @@ namespace Nox.FFmpeg.Handlers {
 
 
 		// ── FFmpeg demux/decode state (owned by this handler) ────────────
-		public PacketQueue Packets { get; } = new();
-		public FrameQueue  Frames     { get; }
+		public new PacketQueue Packets { get; } = new();
+		public new FrameQueue  Frames     { get; }
 
 		public override bool HasEnded
 			=> StreamPtr == null || (Decoder != null && Decoder.Finished == Packets.Serial && Frames.NbRemaining() == 0);
