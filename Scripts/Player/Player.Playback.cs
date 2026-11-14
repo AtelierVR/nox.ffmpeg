@@ -7,6 +7,7 @@ using FFmpeg.AutoGen;
 using Nox.CCK.VideoPlayer;
 using Nox.FFmpeg.Base;
 using Nox.FFmpeg.Handlers;
+using Nox.FFmpeg.Helpers;
 using Nox.FFmpeg.Utils;
 using Nox.VideoPlayer;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace Nox.FFmpeg {
 
 		// ── Events ────────────────────────────────────────────────────────
 		public UnityEvent<IVideoPlayer, LogType, string> OnMessage { get; } = new();
+
 		public UnityEvent<IVideoPlayer, double> OnSeek { get; } = new();
 		public UnityEvent<IVideoPlayer, bool> OnLoop { get; } = new();
 		public UnityEvent<IVideoPlayer> OnStream { get; } = new();
@@ -119,6 +121,14 @@ namespace Nox.FFmpeg {
 		}
 
 		public void Open(params Flux[] flux) {
+			if (!Initializer.IsUsable)
+				Initializer.Initialize();
+
+			if (!Initializer.IsUsable) {
+				Logger.LogWarning("The FFmpeg backend is not available (mod disposed, or its native libraries could not be loaded): playback ignored.", this, nameof(Player));
+				return;
+			}
+
 			Close();
 			if (flux.Length == 0) {
 				Logger.LogWarning($"No flux.", this, nameof(Player));

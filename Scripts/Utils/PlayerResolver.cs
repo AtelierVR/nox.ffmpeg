@@ -4,6 +4,7 @@ using System.Linq;
 using Cysharp.Threading.Tasks;
 using Nox.CCK.VideoPlayer;
 using Nox.FFmpeg.Base;
+using Nox.FFmpeg.Helpers;
 using Nox.VideoPlayer;
 using UnityEngine;
 using LogType = Nox.CCK.Utils.LogType;
@@ -17,6 +18,9 @@ namespace Nox.FFmpeg.Utils {
 	internal static class PlayerResolver {
 		public static async UniTask ResolveAndOpenAsync(this Player player, IFetchOptions options) {
 			try {
+				if (!player || !Initializer.IsUsable)
+					return;
+
 				var results  = await VideoPlayerResolver.Resolve(player, options);
 				var resolves = results.SelectMany(e => e.Data).ToArray();
 				if (resolves.Length == 0) {
@@ -38,6 +42,9 @@ namespace Nox.FFmpeg.Utils {
 		/// </summary>
 		public static async UniTask OpenResolveAsync(this Player player, IResolve resolve) {
 			try {
+				if (!player || !Initializer.IsUsable)
+					return;
+
 				if (resolve == null) {
 					player.Log(LogType.Error, "No media to open");
 					return;
