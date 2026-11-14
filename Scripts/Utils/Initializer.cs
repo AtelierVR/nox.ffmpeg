@@ -9,8 +9,26 @@ using Nox.FFmpeg.Executor;
 namespace Nox.FFmpeg.Helpers {
 	public static class Initializer {
 		private static bool _initialized = false;
-		private const int log_level = ffmpeg.AV_LOG_VERBOSE;
-		private const string LogTag = "FFmpeg";
+		private const string LOG_TAG = "FFmpeg";
+
+		/// <summary>
+		/// Whether native FFmpeg calls may be made at all: the backend was set up and the mod that owns it is
+		/// still alive. Cleared by <see cref="Shutdown"/> when the mod is disposed.
+		/// <para>
+		/// A video still resolving (Twitch extraction, thumbnail download, ...) used to resume after the mod
+		/// teardown and call FFmpeg: the editor died inside <c>av_gettime_relative</c> (2026-11-14). Everything that
+		/// can run late checks this flag before touching the backend.
+		/// </para>
+		/// </summary>
+		public static bool IsUsable
+			=> _initialized;
+
+		/// <summary>
+		/// Marks the backend unusable (mod disposed). <see cref="Initialize"/> may arm it again if the mod is
+		/// loaded back with its native libraries available.
+		/// </summary>
+		public static void Shutdown()
+			=> _initialized = false;
 
 		/// <summary>
 		/// Resolves FFmpeg exports through the mod-aware native loader
@@ -71,7 +89,7 @@ namespace Nox.FFmpeg.Helpers {
 
 				// The generated bindings turn a null result into
 				// `delegate { throw new NotSupportedException(); }`, so report the real reason here.
-				Logger.LogError(message, LogTag);
+				Logger.LogError(message, LOG_TAG);
 				return default;
 			}
 		}
@@ -98,7 +116,7 @@ namespace Nox.FFmpeg.Helpers {
 					libAPI.Load(ModuleName(lib));
 				} catch (DllNotFoundException e) {
 					Logger.LogWarning($"Native library '{ModuleName(lib)}{libAPI.GetExtension()}' could not be loaded; playback will fail. " +
-						$"Searched: {string.Join(", ", libAPI.GetFolders())}. {e.Message}", LogTag);
+						$"Searched: {string.Join(", ", libAPI.GetFolders())}. {e.Message}", LOG_TAG);
 				}
 			}
 		}
@@ -117,10 +135,10 @@ namespace Nox.FFmpeg.Helpers {
 					return;
 
 				Logger.LogError($"'{moduleName}{libAPI.GetExtension()}' does not export 'av_gettime_relative'; " +
-					"the native FFmpeg backend cannot be used and video playback will fail.", LogTag);
+					"the native FFmpeg backend cannot be used and video playback will fail.", LOG_TAG);
 			} catch (Exception e) {
 				Logger.LogError($"The native FFmpeg backend is unusable ({e.Message}). " +
-					$"Searched: {string.Join(", ", libAPI.GetFolders())}. Video playback will fail.", LogTag);
+					$"Searched: {string.Join(", ", libAPI.GetFolders())}. Video playback will fail.", LOG_TAG);
 			}
 		}
 
@@ -157,32 +175,22 @@ namespace Nox.FFmpeg.Helpers {
 			var libAPI = Main.CoreAPI?.LibAPI;
 
 			if (libAPI == null) {
-				Logger.LogWarning("LibAPI is not available; native libraries will not be pre-loaded.", LogTag);
-			} else {
-				// Resolve every FFmpeg export through the mod-aware loader, which already knows
-				// where the native modules live and can report why a load failed.
-				DynamicallyLoadedBindings.FunctionResolver = new LibApiFunctionResolver(libAPI);
-
-				// Kept as a fallback for a resolver that still relies on FFmpeg.AutoGen's own
-				// path-based loading.
-				var folders = libAPI.GetFolders();
-				if (folders != null && folders.Length > 0)
-					ffmpeg.RootPath = folders[0];
-
-				LoadLibraries(libAPI);
+				Logger.LogWarning("LibAPI is not available; native libraries will not be pre-loaded.", LOG_TAG);
+				return;
 			}
 
+			DynamicallyLoadedBindings.FunctionResolver = new LibApiFunctionResolver(libAPI);
+
+			var folders = libAPI.GetFolders();
+			if (folders != null && folders.Length > 0)
+				ffmpeg.RootPath = folders[0];
+
+			LoadLibraries(libAPI);
 			DynamicallyLoadedBindings.Initialize();
+			VerifyBackend(libAPI);
 
-			if (libAPI != null)
-				VerifyBackend(libAPI);
-
-			// Register network protocols (http, https, tls, ...). Without this,
-			// avformat_open_input on a URL fails with "Protocol not found".
 			ffmpeg.avformat_network_init();
 
-			// Only mark as initialized once the setup actually completed, so a call made too early
-			// (no CoreAPI yet) does not permanently poison every later attempt.
 			_initialized = true;
 		}
 	}
