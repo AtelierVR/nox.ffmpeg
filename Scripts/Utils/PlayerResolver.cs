@@ -89,6 +89,7 @@ namespace Nox.FFmpeg.Utils {
 					return;
 				}
 
+				player.SetSource(resolve.Url);
 				player.Open(flux.ToArray());
 			} catch (Exception e) {
 				player.Log(LogType.Exception, e.Message);

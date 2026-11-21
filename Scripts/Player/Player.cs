@@ -32,6 +32,15 @@ namespace Nox.FFmpeg {
 			set => Play(value);
 		}
 
+		/// <summary>
+		/// Remember the query of a media that is about to be opened from an already resolved source,
+		/// without resolving it again (see <see cref="Play(IResolve)"/>).
+		/// </summary>
+		internal void SetSource(string query) {
+			if (!string.IsNullOrWhiteSpace(query))
+				_url = query;
+		}
+
 		// ── State (IVideoPlayer implementation) ───────────────────────────
 		public PlayerState InternalState;
 		public UnityEvent<PlayerState> OnStateChanged { get; } = new();
