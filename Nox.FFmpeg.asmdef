@@ -5,6 +5,9 @@
         "Nox.CCK",
         "Nox.CCK.VideoPlayer",
         "Nox.VideoPlayer",
+        "Nox.Entities",
+        "Nox.Sessions",
+        "Nox.Players",
         "UniTask",
         "FFmpeg.AutoGen"
     ],
