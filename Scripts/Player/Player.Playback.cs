@@ -113,6 +113,7 @@ namespace Nox.FFmpeg {
 			if (string.IsNullOrWhiteSpace(query))
 				return;
 			_url = query; // remember the last launched url
+			Resolve = null; // a query opened as is has no format list
 			if (VideoPlayerResolver.IsMedia(this, query)) {
 				Open(new Flux(StreamType.Av, query));
 				return;

@@ -40,7 +40,7 @@ namespace Nox.FFmpeg.Utils {
 		/// metadata (title/subtitle/thumbnail) then open the matching flux. Used both
 		/// after a resolve and when the user picks a result in the search page.
 		/// </summary>
-		public static async UniTask OpenResolveAsync(this Player player, IResolve resolve) {
+		public static async UniTask OpenResolveAsync(this Player player, IResolve resolve, float quality = -1f) {
 			try {
 				if (!player || !Initializer.IsUsable)
 					return;
@@ -50,7 +50,7 @@ namespace Nox.FFmpeg.Utils {
 					return;
 				}
 
-				var (video, audio) = resolve.FindQuality();
+				var (video, audio) = resolve.FindQuality(quality);
 				if (video == null && audio == null) {
 					// A "flat" search entry has no format: re-resolve its page url through the
 					// handlers so the full extraction happens (the guard stops a re-entrance if
@@ -90,6 +90,7 @@ namespace Nox.FFmpeg.Utils {
 				}
 
 				player.SetSource(resolve.Url);
+				player.Resolve = resolve;
 				player.Open(flux.ToArray());
 			} catch (Exception e) {
 				player.Log(LogType.Exception, e.Message);

@@ -22,7 +22,14 @@ namespace Nox.FFmpeg {
 		}
 
 		/// <inheritdoc />
+		public IResolve Resolve { get; internal set; }
+
+		/// <inheritdoc />
 		public void Play(IResolve resolve)
 			=> PlayerResolver.OpenResolveAsync(this, resolve).Forget();
+
+		/// <inheritdoc />
+		public void Play(IResolve resolve, float quality)
+			=> PlayerResolver.OpenResolveAsync(this, resolve, quality).Forget();
 	}
 }

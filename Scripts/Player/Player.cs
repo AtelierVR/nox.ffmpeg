@@ -11,9 +11,10 @@ using LogType = Nox.CCK.Utils.LogType;
 using Logger = Nox.CCK.Utils.Logger;
 
 namespace Nox.FFmpeg {
-	public partial class Player : MonoBehaviour, IVideoPlayer, 
-		IVideoPlayerVideo, IVideoPlayerDetails, 
+	public partial class Player : MonoBehaviour, IVideoPlayer,
+		IVideoPlayerVideo, IVideoPlayerDetails,
 		IVideoPlayerResolution, IVideoPlayerAudio,
+		IVideoPlayerSubtitles,
 		IVideoPlayerControl, IVideoPlayerSource
 	{
 		[Header("Playback")]
@@ -65,10 +66,24 @@ namespace Nox.FFmpeg {
 
 		public bool IsPlaying => State == State.Playing;
 		public bool IsPaused => State == State.Paused;
-		public bool IsBuffering => InternalState != null && !InternalState.Handlers.All(h => h.HasEnoughPackets);
+
+		public bool IsBuffering {
+			get {
+				if (InternalState == null)
+					return false;
+
+				var handlers = InternalState.Handlers;
+
+				for (var i = 0; i < handlers.Length; i++)
+					if (handlers[i] != null && !handlers[i].HasEnoughPackets)
+						return true;
+
+				return false;
+			}
+		}
 
 		// ── Unity lifecycle ───────────────────────────────────────────────
-		private void Awake() 
+		private void Awake()
 			=> Initializer.Initialize();
 
 		private void Start() {
@@ -78,7 +93,20 @@ namespace Nox.FFmpeg {
 		}
 
 		private void Update() {
-			InternalState?.Update();
+			var state = InternalState;
+
+			if (state == null)
+				return;
+
+			var idle = (state.Video.StreamIndex < 0 && state.Audio.StreamIndex < 0)
+				|| (state.Paused && !_seeking && double.IsNaN(_seekTarget));
+
+			if (idle) {
+				CheckSeekCompleted();
+				return;
+			}
+
+			state.Update();
 			CheckSeekCompleted();
 			UpdateTimelineFallback();
 		}
@@ -87,10 +115,10 @@ namespace Nox.FFmpeg {
 			VideoPlayerRegister.UnRegister(this);
 			Close();
 		}
-		
+
 		private void OnDisable()
 			=> InternalState?.TogglePause();
-		
+
 		private void OnEnable() {
 			if (InternalState is { Paused: true })
 				InternalState.TogglePause();

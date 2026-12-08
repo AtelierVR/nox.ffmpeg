@@ -190,8 +190,17 @@ namespace Nox.FFmpeg {
 				_                              => ExternalClock.Get(),
 			};
 
-		public bool HasReachedEnd
-			=> Handlers.All(h => h.HasEnded);
+		public bool HasReachedEnd {
+			get {
+				var handlers = Handlers;
+
+				for (var i = 0; i < handlers.Length; i++)
+					if (handlers[i] == null || !handlers[i].HasEnded)
+						return false;
+
+				return true;
+			}
+		}
 
         public readonly UnityEvent<LogType, string> OnMessage = new();
 

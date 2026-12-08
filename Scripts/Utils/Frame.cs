@@ -16,6 +16,12 @@ namespace Nox.FFmpeg.Utils {
 		public AVRational Sar;
 		public bool Uploaded;
 
+		/// <summary>
+		/// Frame converted to RGB24 by the decoder thread, ready for the texture upload: the conversion of a video
+		/// frame is the expensive part of displaying it, and it does not need the main thread.
+		/// </summary>
+		public byte[] Rgb;
+
 		public Frame()
 			=> AVFrame = ffmpeg.av_frame_alloc();
 

@@ -15,5 +15,12 @@ namespace Nox.FFmpeg {
 		/// </summary>
 		public ITrack AudioTracks
 			=> InternalState?.Audio?.Track;
+
+		/// <summary>
+		/// Subtitle streams of the current media, and the one being decoded by the subtitle
+		/// handler. Null while no media is opened.
+		/// </summary>
+		public ITrack SubtitleTracks
+			=> InternalState?.Subtitle?.Track;
 	}
 }

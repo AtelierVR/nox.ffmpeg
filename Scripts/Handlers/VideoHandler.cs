@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Threading;
 using FFmpeg.AutoGen;
 using Nox.FFmpeg.Helpers;
@@ -20,13 +19,13 @@ namespace Nox.FFmpeg.Handlers {
 			Clock = new Clock(() => Packets.GetSerial());
 		}
 
-		public override StreamType Type 
+		public override StreamType Type
 			=> StreamType.Video;
 
 		public override AVMediaType[] MediaTypes
 			=> new[] { AVMediaType.AVMEDIA_TYPE_VIDEO };
 
-		public Action<IntPtr> OnVideoFrameReady; // IntPtr to AVFrame*
+		public Action<Frame> OnVideoFrameReady;
 
 
 		// ── video refresh timing ──────────────────────────────────────────
@@ -42,8 +41,8 @@ namespace Nox.FFmpeg.Handlers {
 			StreamPtr   = ic->streams[index];
 			Decoder      = new Decoder(avctx, Packets, () => State.ContinueReadThread.Release());
 			Packets.Start();
-			Decoder.DecoderTid = new Thread(VideoThread) { 
-				IsBackground = true, 
+			Decoder.DecoderTid = new Thread(VideoThread) {
+				IsBackground = true,
 				Name = "ffplay_video"
 			};
 			Decoder.DecoderTid.Start();
@@ -55,6 +54,10 @@ namespace Nox.FFmpeg.Handlers {
 			Decoder      = null;
 			StreamIndex = -1;
 			StreamPtr   = null;
+
+			// The decoder thread is joined: the converter it was using can go.
+			_converter?.Dispose();
+			_converter = null;
 		}
 
 		internal override void OnPause(bool paused) {
@@ -150,8 +153,50 @@ namespace Nox.FFmpeg.Handlers {
 			vp.Pos      = pos;
 			vp.Serial   = serial;
 			ffmpeg.av_frame_move_ref(vp.AVFrame, srcFrame);
+			Convert(vp);
 			Frames.Push();
 			return 0;
+		}
+
+		/// <summary>
+		/// Converts the frame to RGB24 right here, on the decoder thread: the main thread only has to hand the
+		/// buffer to the texture. The converter belongs to the decoder thread, which is the only one using it.
+		/// </summary>
+		private unsafe void Convert(Frame frame) {
+			var source = frame.AVFrame;
+
+			if (source == null || source->data[0] == null || frame.Width <= 0 || frame.Height <= 0)
+			{
+				frame.Rgb = null;
+				return;
+			}
+
+			var fmt = (AVPixelFormat)frame.Format;
+			int w = frame.Width, h = frame.Height;
+			int len = w * h * 3;
+
+			if (_converter == null || _convW != w || _convH != h || _convFormat != fmt) {
+				_converter?.Dispose();
+				_converter = new Converter(
+					new Size(w, h), fmt,
+					new Size(w, h), AVPixelFormat.AV_PIX_FMT_RGB24
+				);
+				_convW      = w;
+				_convH      = h;
+				_convFormat = fmt;
+			}
+
+			if (frame.Rgb == null || frame.Rgb.Length != len)
+				frame.Rgb = new byte[len];
+
+			var converted = _converter.Convert(*source);
+
+			if (converted.data[0] == null) {
+				frame.Rgb = null;
+				return;
+			}
+
+			new ReadOnlySpan<byte>(converted.data[0], len).CopyTo(frame.Rgb);
 		}
 
 		// ─────────────────────────────────────────────────────────────────
@@ -217,7 +262,7 @@ namespace Nox.FFmpeg.Handlers {
 
 		display:
 			if (ForceRefresh && Frames.NbRemaining() > 0)
-				OnVideoFrameReady?.Invoke((IntPtr)Frames.PeekLast().AVFrame);
+				OnVideoFrameReady?.Invoke(Frames.PeekLast());
 
 			ForceRefresh = false;
 			return remainingTime;
@@ -264,7 +309,6 @@ namespace Nox.FFmpeg.Handlers {
 		private Converter _converter;
 		private int _convW, _convH;
 		private AVPixelFormat _convFormat;
-		private byte[] _rgb;
 
 		public override void Start() {
 			IsRunning = true;
@@ -274,8 +318,6 @@ namespace Nox.FFmpeg.Handlers {
 		public override void Stop() {
 			IsRunning = false;
 			OnSignalQuit();
-			_converter?.Dispose();
-			_converter = null;
 			if (Frame) {
 				UnityEngine.Object.Destroy(Frame);
 				Frame = null;
@@ -285,35 +327,22 @@ namespace Nox.FFmpeg.Handlers {
 		public override void OnSignalQuit()
 			=> OnVideoFrameReady = null; // Controller will notice null
 
-		private void HandleFrame(IntPtr framePtr) {
-			AVFrame* frame = (AVFrame*)framePtr;
-			if (frame == null || frame->data[0] == null || frame->format == -1)
+		private void HandleFrame(Frame frame) {
+			if (frame == null)
 				return;
 
-			int w = frame->width,
-				h = frame->height;
-			int len = w * h * 3;
+			int w = frame.Width,
+				h = frame.Height;
 
-			// Recreate the converter only when the source size/format changes.
-			var fmt = (AVPixelFormat)frame->format;
-			if (_converter == null || _convW != w || _convH != h || _convFormat != fmt) {
-				_converter?.Dispose();
-				_converter = new Converter(
-					new Size(w, h), fmt,
-					new Size(w, h), AVPixelFormat.AV_PIX_FMT_RGB24
-				);
-				_convW      = w;
-				_convH      = h;
-				_convFormat = fmt;
-			}
+			if (w <= 0 || h <= 0)
+				return;
 
-			if (_rgb == null || _rgb.Length != len)
-				_rgb = new byte[len];
+			var rgb = frame.Rgb;
 
-			var converted = _converter.Convert(*frame);
-			Marshal.Copy((IntPtr)converted.data[0], _rgb, 0, len);
+			if (rgb == null || rgb.Length != w * h * 3)
+				return;
 
-			Upload(w, h, _rgb);
+			Upload(w, h, rgb);
 		}
 
 		private void Upload(int w, int h, byte[] buf) {

@@ -27,7 +27,7 @@ namespace Nox.FFmpeg.Base {
 		private uint             _streamCount;
 		private int              _lastSelected = -1;
 
-		public Track(IHandler handler) 
+		public Track(IHandler handler)
 			=> _handler = handler;
 
 		#region ITrack
@@ -157,7 +157,8 @@ namespace Nox.FFmpeg.Base {
 
 		/// <summary>
 		/// Decode the track at <paramref name="index"/> instead of the current one.
-		/// The index is a position in <see cref="Names"/>, not an FFmpeg stream index.
+		/// The index is a position in <see cref="Names"/>, not an FFmpeg stream index;
+		/// <c>-1</c> closes the current stream without opening another one (no track).
 		/// </summary>
 		private void Select(int index) {
 			Poll(); // the list is filled by the read thread: make sure it is up to date
@@ -168,9 +169,22 @@ namespace Nox.FFmpeg.Base {
 				Log(LogType.Warning, $"Cannot select {_handler.Type} track {index}: the player is not ready yet.");
 				return;
 			}
-			if (index < 0 || index >= _indices.Count) {
+			if (index < -1 || index >= _indices.Count) {
 				Log(LogType.Warning,
 					$"Cannot select {_handler.Type} track {index}: {_indices.Count} track(s) available.");
+				return;
+			}
+
+			if (index == -1) {
+				if (_handler.StreamIndex < 0)
+					return;
+
+				// stream_component_close() without a stream_component_open(): the demuxer skips the
+				// stream (AVDISCARD_ALL) and the handler leaves nothing selected.
+				state.CloseStream(_handler.StreamIndex, context);
+				_handler.Frames?.Flush();
+				Log(LogType.Log, $"Selected no {_handler.Type} track.");
+				Poll(); // raise OnSelected with -1
 				return;
 			}
 
