@@ -8,6 +8,17 @@
   "version": "1.0.0",
   "description": "FFmpeg-based video decoding and playback backend for Nox.",
   "license": "GPL-3.0",
+  "platforms": {
+    "exclude": [
+      "webgl"
+    ]
+  },
+  "architectures": {
+    "include": [
+      "x64",
+      "arm64"
+    ]
+  },
   "icon": null,
   "contact": {
     "email": "hactazia@gmail.com",
